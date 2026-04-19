@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Variáveis de ambiente (credenciais sensíveis)
+.env
+
+.claude/

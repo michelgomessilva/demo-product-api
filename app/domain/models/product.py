@@ -17,7 +17,15 @@
 #   - Serialização/desserialização para JSON
 #   - Representação legível (__repr__)
 #   - Comparação por valor (__eq__)
+#
+# RELAÇÃO COM SQLAlchemy:
+# Este modelo Pydantic NÃO é o mesmo que o modelo ORM (`ProductModel`).
+# O `ProductModel` (em app/infrastructure/models/) mapeia a tabela do banco.
+# Este `Product` define o contrato de domínio entre camadas da aplicação.
+# A conversão entre os dois é feita automaticamente pelo `from_attributes=True`.
 # =============================================================================
+
+from datetime import datetime
 
 from pydantic import BaseModel
 
@@ -32,11 +40,12 @@ class Product(BaseModel):
 
     Exemplo de uso:
         produto = Product(id=1, name="Teclado", description="Teclado mecânico",
-                          price=299.90, stock=10)
+                          price=299.90, stock=10,
+                          created_at=datetime(2026, 4, 15, 22, 0, 0))
     """
 
-    # Identificador único do produto, gerado automaticamente pela camada de
-    # serviço. Nunca deve ser informado pelo cliente na criação.
+    # Identificador único do produto, gerado automaticamente pelo banco de
+    # dados (PostgreSQL SERIAL). Nunca deve ser informado pelo cliente na criação.
     id: int
 
     # Nome comercial do produto. Tipo `str` sem restrições adicionais aqui —
@@ -46,11 +55,21 @@ class Product(BaseModel):
     # Descrição detalhada do produto.
     description: str
 
-    # Preço de venda. Usa `float` para suportar centavos (ex: 29.99).
-    # Em sistemas financeiros reais, considere usar `Decimal` para evitar
-    # imprecisões de ponto flutuante (ex: 0.1 + 0.2 != 0.3 em float).
+    # Preço de venda. Usa `float` para representar valores monetários na API.
+    # No banco de dados, o tipo é `numeric(10, 2)` para precisão exata.
+    # O SQLAlchemy converte automaticamente entre `Decimal` (banco) e `float` (API).
     price: float
 
     # Quantidade de unidades disponíveis em estoque.
     # Um valor 0 significa "sem estoque", nunca negativo.
     stock: int
+
+    # Identificador da categoria à qual este produto pertence.
+    # Chave estrangeira que referencia `products.categories.id`.
+    # Todo produto deve estar vinculado a uma categoria existente (NOT NULL).
+    category_id: int
+
+    # Data e hora em que o produto foi cadastrado no sistema.
+    # Gerado automaticamente pelo banco de dados (DEFAULT NOW()).
+    # O tipo `datetime` do Python mapeia diretamente para `timestamp` do PostgreSQL.
+    created_at: datetime
